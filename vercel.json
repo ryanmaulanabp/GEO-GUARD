@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "app/api/assistant/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/magma/**/*.ts": {
+      "maxDuration": 30
+    }
+  }
+}
