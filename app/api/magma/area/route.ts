@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MagmaApiError, magmaFetch } from "@/lib/magma-client";
+import { magmaFetch } from "@/lib/magma-client";
+import { FALLBACK_PROVINCES } from "@/lib/magma-fallback";
 import type { MagmaAreaItem } from "@/lib/magma-types";
 
 export async function GET(request: NextRequest) {
@@ -41,10 +42,15 @@ export async function GET(request: NextRequest) {
         },
       },
     );
-  } catch (err) {
-    const status = err instanceof MagmaApiError ? err.status : 500;
-    const message =
-      err instanceof Error ? err.message : "Gagal memuat data wilayah MAGMA";
-    return NextResponse.json({ error: message }, { status });
+  } catch {
+    return NextResponse.json(
+      { data: FALLBACK_PROVINCES, fallback: true },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+          "X-GeoGuard-Source": "fallback",
+        },
+      },
+    );
   }
 }

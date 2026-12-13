@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeCanvas from "@/components/GlobeCanvas";
 import type { GlobeMapHandle, ProjectionMode } from "@/components/GlobeMap";
-import TopBar from "@/components/layout/TopBar";
+import TopBar, { type ActiveTopPopover } from "@/components/layout/TopBar";
 import SidePanel from "@/components/layout/SidePanel";
 import DetailInspector from "@/components/layout/DetailInspector";
 import CenterNewsPanel from "@/components/layout/CenterNewsPanel";
@@ -40,15 +40,16 @@ import {
   haversineKm,
 } from "@/lib/simulation-data";
 import type { VolcanoRecord } from "@/lib/volcano-geometry";
-import type {
-  LiveEarthquakeItem,
-  LiveEarthquakesPayload,
-  LiveGroundMovementItem,
-  LiveGroundMovementsPayload,
-  LiveHighlightsPayload,
-  LiveVolcanoItem,
-  LiveVolcanoesPayload,
-  VolcanoStatusSummary,
+import {
+  formatWibTime,
+  type LiveEarthquakeItem,
+  type LiveEarthquakesPayload,
+  type LiveGroundMovementItem,
+  type LiveGroundMovementsPayload,
+  type LiveHighlightsPayload,
+  type LiveVolcanoItem,
+  type LiveVolcanoesPayload,
+  type VolcanoStatusSummary,
 } from "@/lib/magma-types";
 
 const AssistantDrawer = dynamic(
@@ -164,6 +165,9 @@ export default function AppShell() {
   const [rightPanel, setRightPanel] = useState<RightPanelMode>(null);
   const [isNewsOpen, setIsNewsOpen] = useState(false);
   const [isSafeZoneOpen, setIsSafeZoneOpen] = useState(false);
+  const [activeTopPopover, setActiveTopPopover] =
+    useState<ActiveTopPopover>(null);
+  const [isLegendOpen, setIsLegendOpen] = useState(false);
   const [hazardLayers, setHazardLayers] = useState<HazardLayerConfig>(
     DEFAULT_HAZARD_LAYERS,
   );
@@ -195,7 +199,7 @@ export default function AppShell() {
   const [isLoadingVolcanoes, setIsLoadingVolcanoes] = useState(true);
   const [isLoadingMultiHazard, setIsLoadingMultiHazard] = useState(true);
   const [volcanoError, setVolcanoError] = useState<string | null>(null);
-  const [lastSyncedAt, setLastSyncedAt] = useState<string>("--:-- WIB");
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>("");
 
   // State Detail Multi-Bencana & AI Assistant
   const [selectedHazard, setSelectedHazard] = useState<SelectedHazard | null>(
@@ -271,6 +275,8 @@ export default function AppShell() {
 
       if (signal?.aborted) return;
 
+      let resolvedSyncedAt: string | null = null;
+
       if (volRes.status === "fulfilled") {
         const volJson = await volRes.value.json();
         if (!volRes.value.ok) {
@@ -279,33 +285,43 @@ export default function AppShell() {
           const payload = volJson as LiveVolcanoesPayload;
           setVolcanoes(payload.volcanoes ?? []);
           setVolcanoSummary(payload.summary);
-          setLastSyncedAt(payload.syncedAtWib);
+          resolvedSyncedAt = payload.syncedAtWib || resolvedSyncedAt;
         }
       } else {
         setVolcanoError("Gagal menghubungi server MAGMA.");
       }
 
       if (hiRes.status === "fulfilled" && hiRes.value.ok) {
-        setHighlights((await hiRes.value.json()) as LiveHighlightsPayload);
+        const hiJson = (await hiRes.value.json()) as LiveHighlightsPayload;
+        setHighlights(hiJson);
+        resolvedSyncedAt = resolvedSyncedAt || hiJson.syncedAtWib || null;
       }
 
       if (eqRes.status === "fulfilled" && eqRes.value.ok) {
         const eqJson = (await eqRes.value.json()) as LiveEarthquakesPayload;
         setEarthquakes(eqJson.data ?? []);
+        resolvedSyncedAt = resolvedSyncedAt || eqJson.syncedAtWib || null;
       }
 
       if (gmRes.status === "fulfilled" && gmRes.value.ok) {
         const gmJson = (await gmRes.value.json()) as LiveGroundMovementsPayload;
         setGroundMovements(gmJson.data ?? []);
+        resolvedSyncedAt = resolvedSyncedAt || gmJson.syncedAtWib || null;
       }
 
       if (dashRes.status === "fulfilled" && dashRes.value.ok) {
-        setDashboard((await dashRes.value.json()) as LiveDashboardPayload);
+        const dashJson = (await dashRes.value.json()) as LiveDashboardPayload;
+        setDashboard(dashJson);
+        resolvedSyncedAt = resolvedSyncedAt || dashJson.syncedAtWib || null;
       }
 
       if (capRes.status === "fulfilled" && capRes.value.ok) {
-        setCapFeed((await capRes.value.json()) as LiveCapFeedPayload);
+        const capJson = (await capRes.value.json()) as LiveCapFeedPayload;
+        setCapFeed(capJson);
+        resolvedSyncedAt = resolvedSyncedAt || capJson.syncedAtWib || null;
       }
+
+      setLastSyncedAt(resolvedSyncedAt || formatWibTime(new Date()));
     } catch (err) {
       if (signal?.aborted) return;
       setVolcanoError(
@@ -313,6 +329,7 @@ export default function AppShell() {
       );
     } finally {
       if (!signal?.aborted) {
+        setLastSyncedAt((prev) => prev || formatWibTime(new Date()));
         setIsLoadingVolcanoes(false);
         setIsLoadingMultiHazard(false);
       }
@@ -487,10 +504,46 @@ export default function AppShell() {
     [],
   );
 
+  const handleChangeTopPopover = useCallback(
+    (next: ActiveTopPopover) => {
+      setActiveTopPopover(next);
+      if (next) {
+        setRightPanel(null);
+        setIsNewsOpen(false);
+        setIsSafeZoneOpen(false);
+        setIsLegendOpen(false);
+        if (isLiteMode || isCompactViewport()) {
+          setLeftMenu(null);
+          setIsPickLocationMode(false);
+        }
+      }
+    },
+    [isLiteMode],
+  );
+
+  const handleChangeLegendOpen = useCallback(
+    (open: boolean) => {
+      setIsLegendOpen(open);
+      if (open) {
+        setActiveTopPopover(null);
+        setIsNewsOpen(false);
+        setIsSafeZoneOpen(false);
+        setLeftMenu(null);
+        setIsPickLocationMode(false);
+        if (isLiteMode || isCompactViewport()) {
+          setRightPanel(null);
+        }
+      }
+    },
+    [isLiteMode],
+  );
+
   const handleToggleLeftMenu = useCallback(
     (id: LeftMenuId) => {
+      setActiveTopPopover(null);
       setIsNewsOpen(false);
       setIsSafeZoneOpen(false);
+      setIsLegendOpen(false);
       setLeftMenu((prev) => {
         const next = prev === id ? null : id;
         if (next !== "simulation") {
@@ -506,6 +559,8 @@ export default function AppShell() {
   );
 
   const handleToggleNews = useCallback(() => {
+    setActiveTopPopover(null);
+    setIsLegendOpen(false);
     setIsPickLocationMode(false);
     setIsNewsOpen((prev) => {
       const next = !prev;
@@ -519,24 +574,26 @@ export default function AppShell() {
   }, []);
 
   const handleOpenSafeZone = useCallback(() => {
+    setActiveTopPopover(null);
+    setIsLegendOpen(false);
     setIsNewsOpen(false);
     setIsPickLocationMode(false);
     setIsSafeZoneOpen(true);
-    if (isLiteMode || isCompactViewport()) {
-      setLeftMenu(null);
-      setRightPanel(null);
-    }
+    setLeftMenu(null);
+    setRightPanel(null);
     mapHandleRef.current?.locateMe();
-  }, [isLiteMode]);
+  }, []);
 
   const handleToggleAssistant = useCallback(() => {
+    setActiveTopPopover(null);
+    setIsLegendOpen(false);
     setIsNewsOpen(false);
+    setIsSafeZoneOpen(false);
     setIsPickLocationMode(false);
     setRightPanel((prev) => {
       const next: RightPanelMode = prev === "assistant" ? null : "assistant";
       if (next && (isLiteMode || isCompactViewport())) {
         setLeftMenu(null);
-        setIsSafeZoneOpen(false);
       }
       return next;
     });
@@ -658,12 +715,14 @@ export default function AppShell() {
   const handleAskAboutVolcano = useCallback(
     (volcano: SelectedVolcano) => {
       setSelectedHazard({ kind: "volcano", data: volcano });
+      setActiveTopPopover(null);
+      setIsLegendOpen(false);
       setIsNewsOpen(false);
+      setIsSafeZoneOpen(false);
       setIsPickLocationMode(false);
       setRightPanel("assistant");
       if (isLiteMode || isCompactViewport()) {
         setLeftMenu(null);
-        setIsSafeZoneOpen(false);
       }
       void handleSendChatMessage(
         `Ringkaskan status terkini dan rekomendasi resmi untuk G. ${volcano.name}.`,
@@ -675,12 +734,14 @@ export default function AppShell() {
 
   const handleAskAssistantPrompt = useCallback(
     (promptText: string) => {
+      setActiveTopPopover(null);
+      setIsLegendOpen(false);
       setIsNewsOpen(false);
+      setIsSafeZoneOpen(false);
       setIsPickLocationMode(false);
       setRightPanel("assistant");
       if (isLiteMode || isCompactViewport()) {
         setLeftMenu(null);
-        setIsSafeZoneOpen(false);
       }
       void handleSendChatMessage(promptText);
     },
@@ -730,11 +791,13 @@ export default function AppShell() {
   const openInspectorFor = useCallback(
     (hazard: SelectedHazard) => {
       setSelectedHazard(hazard);
+      setActiveTopPopover(null);
+      setIsLegendOpen(false);
       setIsNewsOpen(false);
+      setIsSafeZoneOpen(false);
       setRightPanel("inspector");
       if (isLiteMode || isCompactViewport()) {
         setLeftMenu(null);
-        setIsSafeZoneOpen(false);
       }
     },
     [isLiteMode],
@@ -768,14 +831,14 @@ export default function AppShell() {
   const handleSelectSearchLocation = useCallback(
     (coords: UserLocation) => {
       setUserLocation(coords);
+      setActiveTopPopover(null);
+      setIsLegendOpen(false);
       setIsNewsOpen(false);
       setIsSafeZoneOpen(true);
-      if (isLiteMode || isCompactViewport()) {
-        setLeftMenu(null);
-        setRightPanel(null);
-      }
+      setLeftMenu(null);
+      setRightPanel(null);
     },
-    [isLiteMode],
+    [],
   );
 
   if (!capability) {
@@ -839,6 +902,7 @@ export default function AppShell() {
             projection={activeProjection}
             activeLeftMenu={leftMenu}
             isNewsOpen={isNewsOpen}
+            activePopover={activeTopPopover}
             dataSource={dataSource}
             lastSyncedAt={lastSyncedAt}
             userLocation={userLocation}
@@ -846,6 +910,7 @@ export default function AppShell() {
             capFeed={capFeed}
             onSelectLeftMenu={handleToggleLeftMenu}
             onToggleNews={handleToggleNews}
+            onChangeActivePopover={handleChangeTopPopover}
             onSetTheme={handleSetTheme}
             onChangeProjection={handleChangeProjection}
             onSelectSearchVolcano={handleSelectVolcano}
@@ -980,6 +1045,8 @@ export default function AppShell() {
               isLocating={isLocating}
               isLiteMode={isLiteMode}
               hazardLayers={hazardLayers}
+              isLegendOpen={isLegendOpen}
+              onChangeLegendOpen={handleChangeLegendOpen}
               onZoomIn={() => mapHandleRef.current?.zoomIn()}
               onZoomOut={() => mapHandleRef.current?.zoomOut()}
               onLocateMe={handleLocateMe}

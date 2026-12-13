@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MagmaApiError, magmaFetch } from "@/lib/magma-client";
+import { getFallbackPressReleaseDetail } from "@/lib/magma-fallback";
 import type { MagmaPressReleaseDetailResponse } from "@/lib/magma-types";
 
 
@@ -31,6 +32,16 @@ export async function GET(
       },
     });
   } catch (err) {
+    const { route } = await context.params;
+    const fallbackDetail = getFallbackPressReleaseDetail(route);
+    if (fallbackDetail) {
+      return NextResponse.json(fallbackDetail, {
+        headers: {
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+          "X-GeoGuard-Source": "fallback",
+        },
+      });
+    }
     const status = err instanceof MagmaApiError ? err.status : 500;
     const message =
       err instanceof Error

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
+import { Flame, Mountain, Radar, Waves } from "lucide-react";
 import { Text } from "@/components/ui/Text";
 import type {
   HazardLayerConfig,
@@ -23,7 +24,8 @@ const HAZARD_LAYERS: {
   isWms: boolean;
   label: string;
   desc: string;
-  swatchClass: string;
+  accentDot: string;
+  Icon: typeof Flame;
   legend: { label: string; colorClass: string }[];
 }[] = [
   {
@@ -31,9 +33,10 @@ const HAZARD_LAYERS: {
     isWms: true,
     label: "KRB Gunung Api (WMS)",
     desc: "Zona Kawasan Rawan Bencana I, II, dan III GeoServer PVMBG",
-    swatchClass: "rounded-sm bg-rose-500",
+    accentDot: "bg-rose-500",
+    Icon: Flame,
     legend: [
-      { label: "KRB III", colorClass: "bg-rose-700" },
+      { label: "KRB III", colorClass: "bg-rose-600" },
       { label: "KRB II", colorClass: "bg-rose-500" },
       { label: "KRB I", colorClass: "bg-rose-300" },
     ],
@@ -43,24 +46,26 @@ const HAZARD_LAYERS: {
     isWms: true,
     label: "Kerentanan Gerakan Tanah (WMS)",
     desc: "Zona kejadian longsor & overlay potensi gerakan tanah PVMBG",
-    swatchClass: "rounded-sm bg-purple-500",
+    accentDot: "bg-purple-500",
+    Icon: Mountain,
     legend: [
-      { label: "Tinggi / Aktif", colorClass: "bg-orange-500" },
-      { label: "Menengah", colorClass: "bg-yellow-400" },
+      { label: "Tinggi", colorClass: "bg-orange-500" },
+      { label: "Menengah", colorClass: "bg-amber-400" },
       { label: "Rendah", colorClass: "bg-emerald-500" },
     ],
   },
   {
     id: "quake-tsunami",
     isWms: true,
-    label: "Gempa Bumi & Tsunami (Live API + WMS)",
-    desc: "Radius dampak gempa & area tsunami aktif hanya saat terdeteksi API MAGMA",
-    swatchClass: "rounded-sm bg-cyan-500",
+    label: "Gempa Bumi & Tsunami (Live + WMS)",
+    desc: "Radius dampak gempa & area tsunami aktif saat terdeteksi API MAGMA",
+    accentDot: "bg-cyan-500",
+    Icon: Waves,
     legend: [
-      { label: "Tsunami Aktif", colorClass: "bg-cyan-500" },
-      { label: "Gempa M ≥ 6.0", colorClass: "bg-orange-500" },
-      { label: "Gempa M 5.0–5.9", colorClass: "bg-yellow-400" },
-      { label: "Gempa M < 5.0", colorClass: "bg-sky-400" },
+      { label: "Tsunami", colorClass: "bg-cyan-500" },
+      { label: "M ≥ 6.0", colorClass: "bg-orange-500" },
+      { label: "M 5.0–5.9", colorClass: "bg-amber-400" },
+      { label: "M < 5.0", colorClass: "bg-sky-400" },
     ],
   },
   {
@@ -68,13 +73,13 @@ const HAZARD_LAYERS: {
     isWms: false,
     label: "Radius Bahaya Sesuai Risiko",
     desc: "Warna otomatis mengikuti level risiko Gunung Api, Gempa, & Longsor",
-    swatchClass:
-      "rounded-full border-[1.5px] border-dashed border-amber-400 bg-emerald-400/25",
+    accentDot: "bg-emerald-500",
+    Icon: Radar,
     legend: [
-      { label: "Normal / Rendah", colorClass: "bg-emerald-500" },
-      { label: "Waspada / Sedang", colorClass: "bg-yellow-400" },
-      { label: "Siaga / Tinggi", colorClass: "bg-orange-500" },
-      { label: "Awas / Kritis", colorClass: "bg-red-500" },
+      { label: "Normal", colorClass: "bg-emerald-500" },
+      { label: "Waspada", colorClass: "bg-amber-400" },
+      { label: "Siaga", colorClass: "bg-orange-500" },
+      { label: "Awas", colorClass: "bg-red-500" },
     ],
   },
 ];
@@ -86,6 +91,7 @@ export default function HazardLayerPanel({
   onSetAllLayers,
   onChangeWmsLayerName,
 }: HazardLayerPanelProps) {
+  const sliderId = useId();
   const [workspaces, setWorkspaces] = useState<string[]>([]);
   const [wmsMetaError, setWmsMetaError] = useState<string | null>(null);
 
@@ -124,96 +130,102 @@ export default function HazardLayerPanel({
   const activeCount = Object.values(config.enabled).filter(Boolean).length;
   const allEnabled = activeCount === HAZARD_LAYERS.length;
 
+  const sliderVars = {
+    "--control-value": config.opacity,
+    "--attr-min": 15,
+    "--attr-max": 100,
+  } as CSSProperties;
+
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <Text variant="sectionLabel">Overlay GeoServer WMS &amp; Radius</Text>
-
-          <button
-            type="button"
-            onClick={() => onSetAllLayers(!allEnabled)}
-            className="text-[11px] font-medium text-sky-600 transition hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300"
-          >
-            {allEnabled ? "Matikan Semua" : "Aktifkan Semua"}
-          </button>
+      {/* Header Toolbar */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Text variant="sectionLabel">Layer Overlay</Text>
+          <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-zinc-400">
+            {activeCount}/{HAZARD_LAYERS.length}
+          </span>
         </div>
 
-        {workspaces.length > 0 && (
-          <div className="rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
-            <Text as="p" variant="caption" tone="muted" className="text-[10px]">
-              Workspace WMS aktif:{" "}
-              <span className="font-mono text-slate-800 dark:text-zinc-200">
-                {workspaces.join(", ")}
-              </span>
-            </Text>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => onSetAllLayers(!allEnabled)}
+          className="text-[11px] font-medium text-sky-600 transition hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300"
+        >
+          {allEnabled ? "Matikan Semua" : "Aktifkan Semua"}
+        </button>
+      </div>
 
-        {wmsMetaError && (
-          <Text as="p" variant="caption" tone="warning">
-            {wmsMetaError}
-          </Text>
-        )}
+      {workspaces.length > 0 && (
+        <p className="font-mono text-[10px] text-slate-500 dark:text-zinc-400">
+          Workspace WMS:{" "}
+          <span className="text-slate-800 dark:text-zinc-200">
+            {workspaces.join(", ")}
+          </span>
+        </p>
+      )}
 
+      {wmsMetaError && (
+        <Text as="p" variant="caption" tone="warning">
+          {wmsMetaError}
+        </Text>
+      )}
+
+      {/* GIS Layer Stack (Hairline-Divided Rows) */}
+      <div className="divide-y divide-slate-900/10 border-y border-slate-900/10 dark:divide-white/[0.08] dark:border-white/[0.08]">
         {HAZARD_LAYERS.map((layer) => {
           const active = Boolean(config.enabled[layer.id]);
           const wmsId = layer.isWms ? (layer.id as WmsHazardLayerId) : null;
           const layerName = wmsId ? config.wmsLayers[wmsId] : "";
+          const LayerIcon = layer.Icon;
 
           return (
             <div
               key={layer.id}
-              className={`rounded-xl border p-3 transition ${
-                active
-                  ? "border-sky-500/35 bg-sky-500/[0.08] dark:border-sky-400/30 dark:bg-sky-500/[0.1]"
-                  : "border-slate-900/10 bg-slate-900/[0.04] dark:border-white/10 dark:bg-white/[0.04]"
+              className={`py-3 transition-colors ${
+                active ? "bg-sky-500/[0.04] dark:bg-sky-400/[0.04]" : ""
               }`}
             >
               <button
                 type="button"
-                aria-pressed={active}
+                role="switch"
+                aria-checked={active}
                 onClick={() => onToggleLayer(layer.id)}
                 className="flex w-full items-start justify-between gap-3 text-left"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 shrink-0 ${layer.swatchClass}`} />
-                    <Text
-                      as="span"
-                      className="font-medium"
-                      tone="primary"
-                      variant="body"
-                    >
-                      {layer.label}
-                    </Text>
-                  </div>
-                  <Text as="p" className="mt-1 pl-4" variant="caption">
-                    {layer.desc}
-                  </Text>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <span
+                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition ${
+                      active
+                        ? "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:border-sky-400/40 dark:text-sky-300"
+                        : "border-slate-900/10 bg-slate-900/[0.03] text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400"
+                    }`}
+                  >
+                    <LayerIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </span>
 
-                  {active && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 pl-4">
-                      {layer.legend.map((item) => (
-                        <span
-                          key={item.label}
-                          className="inline-flex items-center gap-1 rounded-full border border-slate-900/10 bg-white/60 px-2 py-0.5 text-[10px] font-medium text-slate-700 dark:border-white/10 dark:bg-black/30 dark:text-zinc-200"
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${item.colorClass}`}
-                          />
-                          {item.label}
-                        </span>
-                      ))}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${layer.accentDot}`}
+                      />
+                      <span className="text-xs font-medium text-slate-950 dark:text-zinc-100">
+                        {layer.label}
+                      </span>
                     </div>
-                  )}
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-zinc-400">
+                      {layer.desc}
+                    </p>
+                  </div>
                 </div>
 
+                {/* Switch Thumb */}
                 <span
-                  className={`relative mt-0.5 flex h-5 w-9 shrink-0 items-center rounded-full border transition ${
+                  aria-hidden="true"
+                  className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
                     active
-                      ? "border-sky-500 bg-sky-500"
-                      : "border-slate-400/50 bg-slate-300 dark:border-white/20 dark:bg-white/10"
+                      ? "border-sky-600 bg-sky-600 dark:border-sky-500 dark:bg-sky-500"
+                      : "border-slate-400/50 bg-slate-300/80 dark:border-white/20 dark:bg-white/10"
                   }`}
                 >
                   <span
@@ -224,33 +236,52 @@ export default function HazardLayerPanel({
                 </span>
               </button>
 
-              {wmsId && active && (
-                <div className="mt-2.5 space-y-1.5 border-t border-slate-900/10 pt-2.5 pl-4 dark:border-white/10">
-                  <div className="flex items-center justify-between gap-2">
-                    <Text variant="caption" tone="muted" className="text-[10px]">
-                      Nama Layer GeoServer:
-                    </Text>
-                    {!layerName && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChangeWmsLayerName(wmsId, SAMPLE_WMS_LAYER)
-                        }
-                        className="text-[10px] font-semibold text-sky-600 hover:underline dark:text-sky-400"
+              {active && (
+                <div className="mt-2.5 space-y-2 pl-8.5">
+                  {/* Legenda Warna Inline */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {layer.legend.map((item) => (
+                      <span
+                        key={item.label}
+                        className="inline-flex items-center gap-1.5 text-[10.5px] text-slate-600 dark:text-zinc-300"
                       >
-                        Pakai contoh Jabar_Zonasi
-                      </button>
-                    )}
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${item.colorClass}`}
+                        />
+                        {item.label}
+                      </span>
+                    ))}
                   </div>
-                  <input
-                    type="text"
-                    value={layerName}
-                    onChange={(e) =>
-                      onChangeWmsLayerName(wmsId, e.target.value)
-                    }
-                    placeholder="mis. stakeholder_pvmbg:Jabar_Zonasi"
-                    className="h-8 w-full rounded-lg border border-slate-900/15 bg-white/80 px-2.5 font-mono text-[11px] text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-white/15 dark:bg-black/30 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-                  />
+
+                  {wmsId && (
+                    <div className="space-y-1 pt-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] text-slate-500 dark:text-zinc-400">
+                          Layer GeoServer
+                        </span>
+                        {!layerName && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangeWmsLayerName(wmsId, SAMPLE_WMS_LAYER)
+                            }
+                            className="text-[10px] font-medium text-sky-600 hover:underline dark:text-sky-400"
+                          >
+                            Pakai Jabar_Zonasi
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={layerName}
+                        onChange={(e) =>
+                          onChangeWmsLayerName(wmsId, e.target.value)
+                        }
+                        placeholder="mis. stakeholder_pvmbg:Jabar_Zonasi"
+                        className="h-7.5 w-full rounded-md border border-slate-900/12 bg-white/75 px-2 font-mono text-[10.5px] text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-white/12 dark:bg-black/30 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -258,31 +289,38 @@ export default function HazardLayerPanel({
         })}
       </div>
 
-      {/* Opasitas Overlay */}
-      <div className="space-y-2 rounded-xl border border-slate-900/10 bg-slate-900/[0.04] p-3 dark:border-white/10 dark:bg-white/[0.04]">
+      {/* Kontrol Opasitas Native Range Slider */}
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Text className="font-medium" tone="secondary" variant="caption">
+          <label
+            htmlFor={sliderId}
+            className="text-[11px] font-medium text-slate-700 dark:text-zinc-300"
+          >
             Transparansi Layer Bahaya
-          </Text>
-          <Text tone="primary" variant="mono">
+          </label>
+          <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-950 dark:text-white">
             {config.opacity}%
-          </Text>
+          </span>
         </div>
         <input
+          id={sliderId}
           type="range"
           min={15}
           max={100}
           value={config.opacity}
+          aria-valuetext={`${config.opacity}%`}
           onChange={(e) => onChangeOpacity(Number(e.target.value))}
-          className="w-full accent-sky-500"
+          style={sliderVars}
+          className="gg-range-slider"
         />
       </div>
 
-      <Text as="p" variant="caption" tone="muted" className="text-[10px]">
-        Sumber: <strong>MAGMA Indonesia, PVMBG</strong>. Area terdampak tsunami
-        pada Mode Live hanya ditampilkan bila terdapat kejadian berstatus
-        berpotensi tsunami pada API resmi.
-      </Text>
+      {/* Footer Atribusi */}
+      <div className="border-t border-slate-900/10 pt-3 dark:border-white/[0.08]">
+        <p className="text-[10.5px] leading-relaxed text-slate-500 dark:text-zinc-400">
+          Sumber: <strong className="font-semibold text-slate-700 dark:text-zinc-300">MAGMA Indonesia, PVMBG</strong>. Area tsunami Mode Live hanya tampil bila terdeteksi pada API resmi.
+        </p>
+      </div>
     </div>
   );
 }

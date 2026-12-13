@@ -1,12 +1,21 @@
 import "server-only";
+import dns from "dns";
 import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
 import type { MagmaLoginResponse } from "@/lib/magma-types";
 
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {
+  // Abaikan pada runtime tanpa dukungan setDefaultResultOrder
+}
+
 const DEFAULT_BASE_URL = "https://vsi.esdm.go.id/data";
 const TOKEN_CACHE_FILE = path.join(os.tmpdir(), "geoguard-magma-token.json");
-const REQUEST_TIMEOUT_MS = 15_000;
+const DATA_CACHE_FILE = path.join(os.tmpdir(), "geoguard-v3-magma-cache.json");
+const REQUEST_TIMEOUT_MS = 12_000;
+const STALE_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface StoredToken {
   token: string;
@@ -17,6 +26,7 @@ interface StoredToken {
 interface CacheEntry {
   data: unknown;
   expiresAtMs: number;
+  staleUntilMs: number;
 }
 
 interface MagmaGlobalStore {
@@ -24,6 +34,9 @@ interface MagmaGlobalStore {
   loginPromise: Promise<string> | null;
   loginBlockedUntilMs: number;
   responseCache: Map<string, CacheEntry>;
+  inFlight: Map<string, Promise<unknown>>;
+  diskHydrated: boolean;
+  diskSaveTimer: ReturnType<typeof setTimeout> | null;
 }
 
 const globalForMagma = globalThis as typeof globalThis & {
@@ -37,6 +50,9 @@ const store: MagmaGlobalStore =
     loginPromise: null,
     loginBlockedUntilMs: 0,
     responseCache: new Map<string, CacheEntry>(),
+    inFlight: new Map<string, Promise<unknown>>(),
+    diskHydrated: false,
+    diskSaveTimer: null,
   });
 
 export class MagmaApiError extends Error {
@@ -62,6 +78,47 @@ function parseExpiryToMs(expiredAt: string): number {
     return Date.now() + 12 * 60 * 60 * 1000;
   }
   return parsed + 24 * 60 * 60 * 1000 - 5 * 60 * 1000;
+}
+
+async function hydrateResponseCacheFromDisk(): Promise<void> {
+  if (store.diskHydrated) return;
+  store.diskHydrated = true;
+  try {
+    const raw = await fs.readFile(DATA_CACHE_FILE, "utf8");
+    const parsed = JSON.parse(raw) as Record<string, CacheEntry>;
+    const now = Date.now();
+    for (const [k, entry] of Object.entries(parsed)) {
+      if (
+        entry &&
+        typeof entry.staleUntilMs === "number" &&
+        entry.staleUntilMs > now &&
+        !store.responseCache.has(k)
+      ) {
+        store.responseCache.set(k, entry);
+      }
+    }
+  } catch {
+    // Cache disk belum ada atau tidak dapat dibaca
+  }
+}
+
+function schedulePersistResponseCache(): void {
+  if (store.diskSaveTimer) return;
+  store.diskSaveTimer = setTimeout(async () => {
+    store.diskSaveTimer = null;
+    try {
+      const now = Date.now();
+      const serializable: Record<string, CacheEntry> = {};
+      for (const [k, entry] of store.responseCache.entries()) {
+        if (entry.staleUntilMs > now) {
+          serializable[k] = entry;
+        }
+      }
+      await fs.writeFile(DATA_CACHE_FILE, JSON.stringify(serializable));
+    } catch {
+      // Abaikan jika filesystem tidak writable
+    }
+  }, 600);
 }
 
 async function readTokenFromDisk(): Promise<{
@@ -126,21 +183,54 @@ async function writeTokenToDisk(
   }
 }
 
+function isRetryableNetworkError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message.toLowerCase();
+  const cause = (err as Error & { cause?: { code?: string } }).cause;
+  const code = cause?.code ?? "";
+  return (
+    code === "EAI_AGAIN" ||
+    code === "ENOTFOUND" ||
+    code === "ETIMEDOUT" ||
+    code === "ECONNRESET" ||
+    msg.includes("fetch failed")
+  );
+}
+
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
 ): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    return await fetch(url, {
-      ...init,
-      cache: "no-store",
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timer);
+  const delays = [0, 350];
+  let lastErr: unknown = null;
+
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    if (delays[attempt] > 0) {
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const res = await fetch(url, {
+        ...init,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (res.status >= 502 && res.status <= 504 && attempt < delays.length - 1) {
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (!isRetryableNetworkError(err) || attempt === delays.length - 1) {
+        throw err;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  throw lastErr instanceof Error ? lastErr : new Error("fetch failed");
 }
 
 async function loginStakeholder(): Promise<string> {
@@ -262,10 +352,25 @@ export interface MagmaFetchOptions {
   query?: Record<string, string | number | undefined | null>;
 }
 
+function saveCacheEntry(cacheKey: string, data: unknown, ttlSec: number): void {
+  const now = Date.now();
+  if (store.responseCache.size > 200) {
+    const firstKey = store.responseCache.keys().next().value;
+    if (firstKey) store.responseCache.delete(firstKey);
+  }
+  store.responseCache.set(cacheKey, {
+    data,
+    expiresAtMs: now + ttlSec * 1000,
+    staleUntilMs: now + Math.max(ttlSec * 1000 * 6, STALE_TTL_MS),
+  });
+  schedulePersistResponseCache();
+}
+
 export async function magmaFetch<T>(
   apiPath: string,
   options: MagmaFetchOptions = {},
 ): Promise<T> {
+  await hydrateResponseCacheFromDisk();
   const { cacheTtlSec = 180, query } = options;
 
   const normalizedPath = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
@@ -281,66 +386,74 @@ export async function magmaFetch<T>(
 
   const cacheKey = url.toString();
   const now = Date.now();
+  const cached = store.responseCache.get(cacheKey);
 
-  if (cacheTtlSec > 0) {
-    const cached = store.responseCache.get(cacheKey);
-    if (cached && cached.expiresAtMs > now) {
-      return cached.data as T;
-    }
+  if (cacheTtlSec > 0 && cached && cached.expiresAtMs > now) {
+    return cached.data as T;
   }
 
-  const execute = async (token: string) =>
-    fetchWithTimeout(cacheKey, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
+  const pending = store.inFlight.get(cacheKey);
+  if (pending) return pending as Promise<T>;
 
-  let token = await getMagmaToken(false);
-  let res = await execute(token);
-
-  if (
-    res.status === 401 &&
-    process.env.MAGMA_APP_ID &&
-    process.env.MAGMA_SECRET_KEY
-  ) {
-    store.tokenState = null;
-    token = await getMagmaToken(true);
-    res = await execute(token);
-  }
-
-  if (!res.ok) {
-    let msg = `MAGMA API error (${res.status}) pada ${normalizedPath}`;
+  const task = (async (): Promise<T> => {
     try {
-      const errBody = (await res.json()) as { message?: string };
-      if (errBody?.message) msg = errBody.message;
-    } catch {
-      // Abaikan jika bukan JSON
+      const execute = async (token: string) =>
+        fetchWithTimeout(cacheKey, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+      let token = await getMagmaToken(false);
+      let res = await execute(token);
+
+      if (
+        res.status === 401 &&
+        process.env.MAGMA_APP_ID &&
+        process.env.MAGMA_SECRET_KEY
+      ) {
+        store.tokenState = null;
+        token = await getMagmaToken(true);
+        res = await execute(token);
+      }
+
+      if (!res.ok) {
+        let msg = `MAGMA API error (${res.status}) pada ${normalizedPath}`;
+        try {
+          const errBody = (await res.json()) as { message?: string };
+          if (errBody?.message) msg = errBody.message;
+        } catch {
+          // Abaikan jika bukan JSON
+        }
+        throw new MagmaApiError(msg, res.status);
+      }
+
+      const data = (await res.json()) as T;
+      if (cacheTtlSec > 0) {
+        saveCacheEntry(cacheKey, data, cacheTtlSec);
+      }
+      return data;
+    } catch (err) {
+      if (cached && cached.staleUntilMs > Date.now()) {
+        return cached.data as T;
+      }
+      throw err;
+    } finally {
+      store.inFlight.delete(cacheKey);
     }
-    throw new MagmaApiError(msg, res.status);
-  }
+  })();
 
-  const data = (await res.json()) as T;
-
-  if (cacheTtlSec > 0) {
-    if (store.responseCache.size > 120) {
-      const firstKey = store.responseCache.keys().next().value;
-      if (firstKey) store.responseCache.delete(firstKey);
-    }
-    store.responseCache.set(cacheKey, {
-      data,
-      expiresAtMs: now + cacheTtlSec * 1000,
-    });
-  }
-
-  return data;
+  store.inFlight.set(cacheKey, task);
+  return task;
 }
+
 export async function magmaPublicFetch<T>(
   apiPath: string,
   options: MagmaFetchOptions = {},
 ): Promise<T> {
+  await hydrateResponseCacheFromDisk();
   const { cacheTtlSec = 60, query } = options;
 
   const normalizedPath = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
@@ -356,44 +469,50 @@ export async function magmaPublicFetch<T>(
 
   const cacheKey = `public:json:${url.toString()}`;
   const now = Date.now();
+  const cached = store.responseCache.get(cacheKey);
 
-  if (cacheTtlSec > 0) {
-    const cached = store.responseCache.get(cacheKey);
-    if (cached && cached.expiresAtMs > now) {
-      return cached.data as T;
-    }
+  if (cacheTtlSec > 0 && cached && cached.expiresAtMs > now) {
+    return cached.data as T;
   }
 
-  const res = await fetchWithTimeout(url.toString(), {
-    method: "GET",
-    headers: { Accept: "application/json" },
-  });
+  const pending = store.inFlight.get(cacheKey);
+  if (pending) return pending as Promise<T>;
 
-  if (!res.ok) {
-    let msg = `MAGMA Public API error (${res.status}) pada ${normalizedPath}`;
+  const task = (async (): Promise<T> => {
     try {
-      const errBody = (await res.json()) as { message?: string };
-      if (errBody?.message) msg = errBody.message;
-    } catch {
-      // Abaikan jika bukan JSON
+      const res = await fetchWithTimeout(url.toString(), {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+
+      if (!res.ok) {
+        let msg = `MAGMA Public API error (${res.status}) pada ${normalizedPath}`;
+        try {
+          const errBody = (await res.json()) as { message?: string };
+          if (errBody?.message) msg = errBody.message;
+        } catch {
+          // Abaikan jika bukan JSON
+        }
+        throw new MagmaApiError(msg, res.status);
+      }
+
+      const data = (await res.json()) as T;
+      if (cacheTtlSec > 0) {
+        saveCacheEntry(cacheKey, data, cacheTtlSec);
+      }
+      return data;
+    } catch (err) {
+      if (cached && cached.staleUntilMs > Date.now()) {
+        return cached.data as T;
+      }
+      throw err;
+    } finally {
+      store.inFlight.delete(cacheKey);
     }
-    throw new MagmaApiError(msg, res.status);
-  }
+  })();
 
-  const data = (await res.json()) as T;
-
-  if (cacheTtlSec > 0) {
-    if (store.responseCache.size > 200) {
-      const firstKey = store.responseCache.keys().next().value;
-      if (firstKey) store.responseCache.delete(firstKey);
-    }
-    store.responseCache.set(cacheKey, {
-      data,
-      expiresAtMs: now + cacheTtlSec * 1000,
-    });
-  }
-
-  return data;
+  store.inFlight.set(cacheKey, task);
+  return task;
 }
 
 export async function magmaPublicRawFetch(

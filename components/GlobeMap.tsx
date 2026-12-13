@@ -443,6 +443,7 @@ function GlobeMap({
 
   const isPointerDownRef = useRef(false);
   const isLocatingFlightRef = useRef(false);
+  const isAutoRotatingJumpRef = useRef(false);
   const flightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentSpeedRef = useRef(0);
 
@@ -1278,6 +1279,7 @@ function GlobeMap({
       className: "gg-map-popup",
     });
 
+    let lastTintStr = "";
     const syncZoomVisuals = () => {
       const zoom = map.getZoom();
       const overlay = lightingOverlayRef.current;
@@ -1286,10 +1288,13 @@ function GlobeMap({
         overlay.style.opacity = opacity.toFixed(3);
         overlay.style.visibility = opacity <= 0.01 ? "hidden" : "visible";
       }
-      document.documentElement.style.setProperty(
-        "--lg-light-tint",
-        getLightGlassTint(zoom).toFixed(3),
-      );
+      if (themeRef.current === "light") {
+        const tintStr = getLightGlassTint(zoom).toFixed(2);
+        if (tintStr !== lastTintStr) {
+          lastTintStr = tintStr;
+          document.documentElement.style.setProperty("--lg-light-tint", tintStr);
+        }
+      }
     };
 
     syncZoomVisuals();
@@ -1730,6 +1735,11 @@ function GlobeMap({
       }
       if (interactionActive === active) return;
       interactionActive = active;
+      if (active) {
+        document.documentElement.dataset.mapMoving = "true";
+      } else {
+        delete document.documentElement.dataset.mapMoving;
+      }
       onInteractionChangeRef.current?.(active);
     };
 
@@ -1758,10 +1768,12 @@ function GlobeMap({
     };
 
     const handleMoveStart = () => {
+      if (isAutoRotatingJumpRef.current) return;
       setInteracting(true);
     };
 
     const handleMoveEnd = () => {
+      if (isAutoRotatingJumpRef.current) return;
       scheduleIdle();
     };
 
@@ -1813,12 +1825,17 @@ function GlobeMap({
         return;
       }
 
-      map.jumpTo({
-        center: [
-          normalizeLng(center.lng + currentSpeedRef.current * dt),
-          center.lat,
-        ],
-      });
+      isAutoRotatingJumpRef.current = true;
+      try {
+        map.jumpTo({
+          center: [
+            normalizeLng(center.lng + currentSpeedRef.current * dt),
+            center.lat,
+          ],
+        });
+      } finally {
+        isAutoRotatingJumpRef.current = false;
+      }
     };
 
     rafId = requestAnimationFrame(animateGlobe);
@@ -1917,6 +1934,7 @@ function GlobeMap({
     return () => {
       styleReadyRef.current = false;
       if (interactIdleTimer) clearTimeout(interactIdleTimer);
+      delete document.documentElement.dataset.mapMoving;
       onInteractionChangeRef.current?.(false);
       if (rafId) cancelAnimationFrame(rafId);
       if (radiusAnimRafRef.current) cancelAnimationFrame(radiusAnimRafRef.current);

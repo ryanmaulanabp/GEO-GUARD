@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { MagmaApiError, magmaFetch } from "@/lib/magma-client";
+import { magmaFetch } from "@/lib/magma-client";
+import { getFallbackHighlightsPayload } from "@/lib/magma-fallback";
 import {
   formatWibTime,
   type MagmaHighlightsResponse,
@@ -27,10 +28,12 @@ export async function GET() {
         },
       },
     );
-  } catch (err) {
-    const status = err instanceof MagmaApiError ? err.status : 500;
-    const message =
-      err instanceof Error ? err.message : "Gagal memuat highlights MAGMA";
-    return NextResponse.json({ error: message }, { status });
+  } catch {
+    return NextResponse.json(getFallbackHighlightsPayload(), {
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        "X-GeoGuard-Source": "fallback",
+      },
+    });
   }
 }

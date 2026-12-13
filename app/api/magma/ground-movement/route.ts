@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MagmaApiError, magmaFetch } from "@/lib/magma-client";
+import { magmaFetch } from "@/lib/magma-client";
+import { getFallbackGroundMovementsPayload } from "@/lib/magma-fallback";
 import {
   formatWibTime,
   normalizeGroundMovementItem,
@@ -53,12 +54,12 @@ export async function GET(request: NextRequest) {
         "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
       },
     });
-  } catch (err) {
-    const status = err instanceof MagmaApiError ? err.status : 500;
-    const message =
-      err instanceof Error
-        ? err.message
-        : "Gagal memuat daftar tanggapan gerakan tanah";
-    return NextResponse.json({ error: message }, { status });
+  } catch {
+    return NextResponse.json(getFallbackGroundMovementsPayload(), {
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        "X-GeoGuard-Source": "fallback",
+      },
+    });
   }
 }

@@ -51,14 +51,17 @@ export default function AssistantDrawer({
     >
       <div className="flex shrink-0 items-center justify-between border-b border-slate-900/10 px-4 py-3 dark:border-white/10">
         <div className="flex min-w-0 items-center gap-2.5 pr-2">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-900/10 bg-slate-900/5 dark:border-white/10 dark:bg-white/5">
+            <SigaMascot mood={mascotMood} size={28} />
+          </div>
           <div className="min-w-0">
             <Text className="truncate" variant="panelTitle">
-              GeoGuard AI
+              SIGA — AI Disaster Assistant
             </Text>
             <Text as="p" className="mt-0.5 truncate" variant="caption">
               {contextVolcano
                 ? `Konteks aktif: G. ${contextVolcano.name}`
-                : "Panduan mitigasi resmi MAGMA"}
+                : "Panduan mitigasi berbasis rekomendasi resmi MAGMA"}
             </Text>
           </div>
         </div>

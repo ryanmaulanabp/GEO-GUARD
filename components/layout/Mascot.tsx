@@ -59,7 +59,7 @@ function MascotButton({
   });
 
   // Saat panel kanan (Detail/Assistant), panel tengah, atau SafeZone terbuka, ciutkan bubble agar ruang tetap bersih
-  const compactMode = isOpen || isRightPanelOpen || isCenterPanelOpen;
+  const compactMode = isOpen || isRightPanelOpen;
   const showBubble =
     !compactMode &&
     !isCenterPanelOpen &&

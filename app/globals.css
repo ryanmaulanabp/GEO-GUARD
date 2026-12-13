@@ -38,6 +38,7 @@
 }
 
 :root {
+  color-scheme: light;
   --lg-light-tint: 0.22;
   --radius: 0.625rem;
 
@@ -62,6 +63,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -102,6 +104,98 @@
   background: #040a18;
 }
 
+/* Native GPU-composited Liquid Glass (balanced tint + soft light reflection) */
+.gg-glass-surface {
+  position: relative;
+  border-radius: var(--gg-glass-radius, 24px);
+  contain: layout paint;
+  isolation: isolate;
+  background-color: rgb(255 255 255 / var(--lg-light-tint, 0.44));
+  background-image:
+    radial-gradient(
+      ellipse 80% 42% at 18% 0%,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.16) 50%,
+      transparent 78%
+    ),
+    linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(255, 255, 255, 0.12) 34%,
+      rgba(255, 255, 255, 0.02) 60%,
+      rgba(255, 255, 255, 0.32) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 0 rgba(15, 23, 42, 0.06),
+    0 12px 32px -6px rgba(15, 23, 42, 0.14),
+    0 2px 8px -2px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px) saturate(1.75) brightness(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(1.75) brightness(1.06);
+}
+
+.dark .gg-glass-surface {
+  background-color: rgba(10, 14, 24, 0.38);
+  background-image:
+    radial-gradient(
+      ellipse 80% 42% at 18% 0%,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.04) 48%,
+      transparent 75%
+    ),
+    linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.05) 26%,
+      rgba(255, 255, 255, 0) 52%,
+      rgba(186, 230, 253, 0.06) 84%,
+      rgba(255, 255, 255, 0.1) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+    0 16px 40px -8px rgba(0, 0, 0, 0.55);
+  border-color: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(20px) saturate(1.75) brightness(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(1.75) brightness(1.06);
+}
+
+html[data-map-moving="true"] .gg-glass-surface {
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+}
+
+html[data-perf-mode="lite"] .gg-glass-surface {
+  border-radius: min(var(--gg-glass-radius, 16px), 16px);
+  background-color: #ffffff;
+  background-image: none;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+html.dark[data-perf-mode="lite"] .gg-glass-surface {
+  background-color: #09090b;
+  border-color: #27272a;
+  color: #f4f4f5;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .gg-glass-surface {
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: rgba(255, 255, 255, 0.94);
+    border-color: #cbd5e1;
+  }
+  .dark .gg-glass-surface {
+    background-color: rgba(9, 9, 11, 0.94);
+    border-color: #27272a;
+  }
+}
+
 /* Pangkas beban software compositor saat akselerasi GPU mati */
 html[data-perf-mode="lite"] *,
 html[data-perf-mode="lite"] *::before,
@@ -137,6 +231,7 @@ html[data-perf-mode="lite"] .leaflet-pane svg {
   background: transparent;
   border: 0;
   cursor: pointer;
+  contain: layout style;
 }
 
 .gg-asset-pin-wrap.is-passive {
@@ -150,12 +245,12 @@ html[data-perf-mode="lite"] .leaflet-pane svg {
   object-fit: contain;
   user-select: none;
   pointer-events: none;
-  transition: transform 160ms ease, filter 160ms ease;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  transition: transform 160ms ease;
 }
 
 .gg-asset-pin-wrap:not(.is-passive):hover .gg-asset-pin {
   transform: scale(1.16);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 
 .gg-asset-pin.is-selected {
@@ -228,4 +323,87 @@ html[data-perf-mode="lite"] .gg-asset-pin.is-selected {
 
 .gg-map-popup .maplibregl-popup-tip {
   display: none;
+}
+
+/* === BRAND-CONSISTENT ACCESSIBLE RANGE SLIDER === */
+.gg-range-slider {
+  --slider-track-size: 4px;
+  --slider-thumb-size: 14px;
+  --slider-track-color: rgba(15, 23, 42, 0.16);
+  --slider-fill-color: #0284c7;
+  --slider-thumb-color: #0284c7;
+  --slider-progress: calc(
+    (var(--control-value, 75) - var(--attr-min, 15)) /
+      (var(--attr-max, 100) - var(--attr-min, 15)) * 100%
+  );
+  appearance: none;
+  inline-size: 100%;
+  block-size: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dark .gg-range-slider {
+  --slider-track-color: rgba(255, 255, 255, 0.16);
+  --slider-fill-color: #38bdf8;
+  --slider-thumb-color: #f8fafc;
+}
+
+.gg-range-slider::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.gg-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc(
+    (var(--slider-track-size) - var(--slider-thumb-size)) / 2
+  );
+  border: 2px solid var(--slider-fill-color);
+  border-radius: 50%;
+  background: var(--slider-thumb-color);
+  transition: transform 120ms ease;
+}
+
+.gg-range-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.gg-range-slider::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: var(--slider-track-color);
+}
+
+.gg-range-slider::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  background: var(--slider-fill-color);
+}
+
+.gg-range-slider::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--slider-fill-color);
+  border-radius: 50%;
+  background: var(--slider-thumb-color);
+}
+
+.gg-range-slider:focus-visible {
+  outline: 2px solid var(--slider-fill-color);
+  outline-offset: 3px;
+  border-radius: 6px;
 }

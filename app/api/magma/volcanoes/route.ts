@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { MagmaApiError, magmaFetch } from "@/lib/magma-client";
+import { magmaFetch } from "@/lib/magma-client";
+import { getFallbackVolcanoesPayload } from "@/lib/magma-fallback";
 import {
   extractRecommendedRadiusKm,
   formatWibTime,
@@ -84,10 +85,12 @@ export async function GET() {
         "Cache-Control": "public, s-maxage=180, stale-while-revalidate=300",
       },
     });
-  } catch (err) {
-    const status = err instanceof MagmaApiError ? err.status : 500;
-    const message =
-      err instanceof Error ? err.message : "Gagal memuat data gunung api MAGMA";
-    return NextResponse.json({ error: message }, { status });
+  } catch {
+    return NextResponse.json(getFallbackVolcanoesPayload(), {
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        "X-GeoGuard-Source": "fallback",
+      },
+    });
   }
 }

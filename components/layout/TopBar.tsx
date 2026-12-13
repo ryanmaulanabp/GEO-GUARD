@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LiquidGlassPreset } from "@/components/ui/LiquidGlass";
 import { Text } from "@/components/ui/Text";
 import type { ProjectionMode } from "@/components/GlobeMap";
@@ -15,12 +15,15 @@ import {
 } from "@/components/types";
 import type { VolcanoRecord } from "@/lib/volcano-geometry";
 
+export type ActiveTopPopover = "search" | "notif" | "controls" | null;
+
 interface TopBarProps {
   theme: ThemeMode;
   isLiteMode: boolean;
   projection: ProjectionMode;
   activeLeftMenu: LeftMenuId | null;
   isNewsOpen: boolean;
+  activePopover?: ActiveTopPopover;
   dataSource: DataSourceMode;
   lastSyncedAt: string;
   userLocation: UserLocation | null;
@@ -28,6 +31,7 @@ interface TopBarProps {
   capFeed: LiveCapFeedPayload | null;
   onSelectLeftMenu: (id: LeftMenuId) => void;
   onToggleNews: () => void;
+  onChangeActivePopover?: (next: ActiveTopPopover) => void;
   onSetTheme: (theme: ThemeMode) => void;
   onChangeProjection: (mode: ProjectionMode) => void;
   onSelectSearchVolcano: (volcano: SelectedVolcano) => void;
@@ -178,8 +182,6 @@ const TOP_CENTER_TABS: TopCenterTab[] = [
   },
 ];
 
-type ActiveTopPopover = "search" | "notif" | "controls" | null;
-
 function haversineKm(
   lat1: number,
   lon1: number,
@@ -201,6 +203,7 @@ export default function TopBar({
   projection,
   activeLeftMenu,
   isNewsOpen,
+  activePopover: controlledPopover,
   dataSource,
   lastSyncedAt,
   userLocation,
@@ -208,13 +211,32 @@ export default function TopBar({
   capFeed,
   onSelectLeftMenu,
   onToggleNews,
+  onChangeActivePopover,
   onSetTheme,
   onChangeProjection,
   onSelectSearchVolcano,
   onSelectSearchLocation,
   onLocateMe,
 }: TopBarProps) {
-  const [activePopover, setActivePopover] = useState<ActiveTopPopover>(null);
+  const [internalPopover, setInternalPopover] = useState<ActiveTopPopover>(null);
+  const activePopover =
+    controlledPopover !== undefined ? controlledPopover : internalPopover;
+  const setActivePopover = useCallback(
+    (
+      updater:
+        | ActiveTopPopover
+        | ((prev: ActiveTopPopover) => ActiveTopPopover),
+    ) => {
+      const next =
+        typeof updater === "function" ? updater(activePopover) : updater;
+      if (onChangeActivePopover) {
+        onChangeActivePopover(next);
+      } else {
+        setInternalPopover(next);
+      }
+    },
+    [activePopover, onChangeActivePopover],
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   const actionGroupRef = useRef<HTMLDivElement>(null);
@@ -234,7 +256,7 @@ export default function TopBar({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activePopover]);
+  }, [activePopover, setActivePopover]);
 
   useEffect(() => {
     if (!activePopover) return;
@@ -248,7 +270,7 @@ export default function TopBar({
     };
     document.addEventListener("mousedown", handlePointerDown);
     return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [activePopover]);
+  }, [activePopover, setActivePopover]);
 
   const searchIndex = useMemo<SearchItem[]>(() => {
     const volcanoItems: SearchItem[] = volcanoes.map((v) => {
@@ -322,9 +344,9 @@ export default function TopBar({
         className="pointer-events-auto"
         contentClassName="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3.5 py-2"
       >
-        {/* Kiri: Brand, Badge LITE / SAMPEL, & Live Sync Indicator */}
-        <div className="flex min-w-0 items-center gap-2.5 justify-self-start">
-          <div className="hidden min-w-0 sm:block">
+        {/* Kiri: Nama Brand, Badge LITE / SAMPEL, & Status Sync */}
+        <div className="flex min-w-0 items-center justify-self-start">
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <Text variant="brand" as="p" className="truncate">
                 GeoGuard
@@ -349,20 +371,13 @@ export default function TopBar({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  dataSource === "simulation"
-                    ? "bg-violet-500 dark:bg-violet-400"
-                    : "bg-emerald-500 dark:bg-emerald-400"
-                }`}
-              />
-              <Text variant="mono" tone="muted" className="truncate">
-                {dataSource === "simulation"
-                  ? "Mode Sampel Simulasi"
-                  : `Sync: ${lastSyncedAt}`}
-              </Text>
-            </div>
+            <Text variant="mono" tone="muted" className="block truncate text-[10px]">
+              {dataSource === "simulation"
+                ? "Mode Sampel Simulasi"
+                : lastSyncedAt
+                  ? `Sync: ${lastSyncedAt}`
+                  : "Sync: Memuat..."}
+            </Text>
           </div>
         </div>
 

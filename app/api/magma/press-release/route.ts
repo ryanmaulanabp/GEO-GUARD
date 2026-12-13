@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MagmaApiError, magmaFetch } from "@/lib/magma-client";
+import { magmaFetch } from "@/lib/magma-client";
+import { getFallbackPressReleasesPayload } from "@/lib/magma-fallback";
 import {
   isHoaxPressRelease,
   type LivePressReleaseItem,
@@ -49,10 +50,13 @@ export async function GET(request: NextRequest) {
         },
       },
     );
-  } catch (err) {
-    const status = err instanceof MagmaApiError ? err.status : 500;
-    const message =
-      err instanceof Error ? err.message : "Gagal memuat laporan khusus PVMBG";
-    return NextResponse.json({ error: message }, { status });
+  } catch {
+    const search = request.nextUrl.searchParams.get("search") || undefined;
+    return NextResponse.json(getFallbackPressReleasesPayload(search), {
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        "X-GeoGuard-Source": "fallback",
+      },
+    });
   }
 }

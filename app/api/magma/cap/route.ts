@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { magmaPublicRawFetch } from "@/lib/magma-client";
+import { getFallbackCapFeedPayload } from "@/lib/magma-fallback";
 import { formatWibTime, type CapFeedEntry } from "@/lib/magma-types";
 
 function decodeXmlEntities(text: string): string {
@@ -84,9 +85,12 @@ export async function GET() {
         },
       },
     );
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Gagal memuat CAP Feed MAGMA";
-    return NextResponse.json({ error: message }, { status: 502 });
+  } catch {
+    return NextResponse.json(getFallbackCapFeedPayload(), {
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        "X-GeoGuard-Source": "fallback",
+      },
+    });
   }
 }

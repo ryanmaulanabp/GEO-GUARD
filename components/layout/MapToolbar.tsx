@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LiquidGlassPreset } from "@/components/ui/LiquidGlass";
 import { Text } from "@/components/ui/Text";
 import {
@@ -20,6 +20,8 @@ interface MapToolbarProps {
   isLocating: boolean;
   isLiteMode?: boolean;
   hazardLayers?: HazardLayerConfig;
+  isLegendOpen?: boolean;
+  onChangeLegendOpen?: (open: boolean) => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onLocateMe: () => void;
@@ -48,12 +50,30 @@ export default function MapToolbar({
   isLocating,
   isLiteMode = false,
   hazardLayers = DEFAULT_HAZARD_LAYERS,
+  isLegendOpen: controlledLegendOpen,
+  onChangeLegendOpen,
   onZoomIn,
   onZoomOut,
   onLocateMe,
 }: MapToolbarProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
-  const [isLegendOpen, setIsLegendOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [internalLegendOpen, setInternalLegendOpen] = useState(false);
+  const isLegendOpen =
+    controlledLegendOpen !== undefined
+      ? controlledLegendOpen
+      : internalLegendOpen;
+  const setIsLegendOpen = useCallback(
+    (updater: boolean | ((prev: boolean) => boolean)) => {
+      const next =
+        typeof updater === "function" ? updater(isLegendOpen) : updater;
+      if (onChangeLegendOpen) {
+        onChangeLegendOpen(next);
+      } else {
+        setInternalLegendOpen(next);
+      }
+    },
+    [isLegendOpen, onChangeLegendOpen],
+  );
 
   const rootRef = useRef<HTMLDivElement>(null);
   const iconFormat = getIconFormat(isLiteMode);
@@ -72,7 +92,7 @@ export default function MapToolbar({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isExpanded, isLegendOpen]);
+  }, [isExpanded, isLegendOpen, setIsLegendOpen]);
 
   // Tutup popover legenda saat klik di luar area toolbar/popover
   useEffect(() => {
@@ -84,13 +104,11 @@ export default function MapToolbar({
     };
     document.addEventListener("mousedown", handlePointerDown);
     return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [isLegendOpen]);
+  }, [isLegendOpen, setIsLegendOpen]);
 
   const handleToggleExpand = () => {
-    setIsExpanded((prev) => {
-      if (prev) setIsLegendOpen(false);
-      return !prev;
-    });
+    if (isExpanded) setIsLegendOpen(false);
+    setIsExpanded((prev) => !prev);
   };
 
   return (
