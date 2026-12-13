@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Gerakan Tanah - Kerentanan Tinggi">
+  <title>Gerakan Tanah - Kerentanan Tinggi</title>
+  <defs>
+    <linearGradient id="ls_ls3" x1="16" y1="14" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="32" cy="56" rx="22" ry="3.8" fill="#020617" fill-opacity="0.32"/>
+
+  <!-- Lereng Tanah -->
+  <path d="M11 16.5 L20.5 16.5 L26 26.5 L31.5 29.5 L39 40 L48.5 44.5 L52 52.5 L11 52.5 Z"
+        fill="url(#ls_ls3)" stroke="#FFFFFF" stroke-width="4.4" stroke-linejoin="round"/>
+  <path d="M11 16.5 L20.5 16.5 L26 26.5 L31.5 29.5 L39 40 L48.5 44.5 L52 52.5 L11 52.5 Z"
+        fill="url(#ls_ls3)" stroke="#0F172A" stroke-width="2.3" stroke-linejoin="round"/>
+
+  <!-- Retakan lereng -->
+  <path d="M18.5 24 L23 30.5 L20.5 36.5 M27.5 35.5 L32.5 41.5"
+        stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 48 L36 48" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Batuan & material jatuh -->
+  <path d="M31.5 19 L36.5 17.5 L38.5 22 L34 24 Z"
+        fill="#FDBA74" stroke="#FFFFFF" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M31.5 19 L36.5 17.5 L38.5 22 L34 24 Z"
+        fill="#FDBA74" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round"/>
+
+  <path d="M40.5 28 L46 27 L47.5 32 L42.5 33.5 Z"
+        fill="#FDBA74" stroke="#FFFFFF" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M40.5 28 L46 27 L47.5 32 L42.5 33.5 Z"
+        fill="#FDBA74" stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round"/>
+
+  <circle cx="51" cy="39" r="3.4" fill="#FDBA74" stroke="#FFFFFF" stroke-width="2.4"/>
+  <circle cx="51" cy="39" r="3.4" fill="#FDBA74" stroke="#0F172A" stroke-width="1.8"/>
+
+  <!-- Garis arah jatuh -->
+  <path d="M27.5 16.5 L30.2 19 M37.5 24.5 L40 27.2" stroke="#0F172A" stroke-width="1.7" stroke-linecap="round"/>
+  
+</svg>

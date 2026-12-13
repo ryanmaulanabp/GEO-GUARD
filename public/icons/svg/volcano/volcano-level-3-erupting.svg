@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Gunung Api Level III (Siaga) - Erupsi / VEN">
+  <title>Gunung Api Level III (Siaga) - Erupsi / VEN</title>
+  <defs>
+    <radialGradient id="glow_ve3" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#EF4444" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body_ve3" x1="32" y1="27" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="ash_ve3" x1="32" y1="6" x2="32" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="60%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="lava_ve3" x1="32" y1="14" x2="32" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="45%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="32" cy="56.5" rx="22" ry="3.5" fill="#020617" fill-opacity="0.30"/>
+
+  
+  <!-- Glow erupsi simetris -->
+  <circle cx="32" cy="21" r="20" fill="url(#glow_ve3)"/>
+  <!-- Kolom abu vulkanik erupsi -->
+  <path d="M25.5 27 C20 26 17.5 20.5 21 16.5 C19 11.8 24 7 29.2 8.4 C32.2 5.2 38.2 5.8 40.2 9.8 C45.2 9 49.2 13.8 47.2 18.2 C50.5 21.2 48.2 26.8 43 27 Z"
+        fill="url(#ash_ve3)" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M25.5 17.5 C26.5 14 30.2 12.2 33.6 13.2 M36 15.5 C38.5 14.5 41.5 16 42 18.6"
+        stroke="#E2E8F0" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Semburan magma & percikan batu pijar -->
+  <path d="M27.5 27 C28.2 20.5 30.2 17 32 14.5 C33.8 17 35.8 20.5 36.5 27 Z"
+        fill="url(#lava_ve3)" stroke="#7C2D12" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M29.8 27 C30.4 22.5 31.3 20.2 32 18.5 C32.7 20.2 33.6 22.5 34.2 27 Z"
+        fill="#FEF08A"/>
+  <!-- Percikan pijar kiri & kanan -->
+  <circle cx="15" cy="18" r="2.1" fill="#FB923C" stroke="#0F172A" stroke-width="1.2"/>
+  <circle cx="19" cy="12" r="1.6" fill="#FDE047" stroke="#0F172A" stroke-width="1.1"/>
+  <circle cx="50" cy="16.5" r="2.2" fill="#FB923C" stroke="#0F172A" stroke-width="1.2"/>
+  <circle cx="46.5" cy="10.5" r="1.5" fill="#FDE047" stroke="#0F172A" stroke-width="1.1"/>
+  <circle cx="53.5" cy="23.5" r="1.4" fill="#F97316"/>
+
+  <!-- Tubuh Gunung Api -->
+  <path d="M22.5 27 L41.5 27 L53 49.5 L11 49.5 Z"
+        fill="url(#body_ve3)" stroke="#FFFFFF" stroke-width="4.4" stroke-linejoin="round"/>
+  <path d="M22.5 27 L41.5 27 L53 49.5 L11 49.5 Z"
+        fill="url(#body_ve3)" stroke="#0F172A" stroke-width="2.3" stroke-linejoin="round"/>
+
+  <!-- Highlight lereng kiri untuk dimensi 3D -->
+  <path d="M23.6 28.2 L29.5 28.2 L21.5 48.2 L13 48.2 Z"
+        fill="#FFFFFF" fill-opacity="0.22"/>
+
+  <!-- Garis alur puncak kawah -->
+  <path d="M28.2 28.2 L26.4 36.5 M32 28.2 L32 38.5 M35.8 28.2 L37.6 36.5"
+        stroke="#0F172A" stroke-width="2.1" stroke-linecap="round"/>
+
+  
+  <!-- Aliran lava di bibir kawah -->
+  <path d="M24.2 27 L39.8 27 L38.5 33.5 C37.3 35.5 35.4 34.5 34.7 31.8 C33.9 29.6 32.3 36.5 30.5 36.5 C28.8 36.5 28.4 31.5 26.8 32.8 C25.6 33.8 24.4 31.8 24.2 27 Z"
+        fill="url(#lava_ve3)" stroke="#7C2D12" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- Bibir kawah -->
+  <line x1="22.5" y1="27" x2="41.5" y2="27" stroke="#7C2D12" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Pelat dasar gunung -->
+  <rect x="9.5" y="49.5" width="45" height="5.5" rx="2.75"
+        fill="#F97316" stroke="#FFFFFF" stroke-width="3.6"/>
+  <rect x="9.5" y="49.5" width="45" height="5.5" rx="2.75"
+        fill="#F97316" stroke="#0F172A" stroke-width="2.2"/>
+</svg>

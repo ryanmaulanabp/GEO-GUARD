@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="VONA Green (Penerbangan Normal)">
+  <title>VONA Green (Penerbangan Normal)</title>
+  <defs>
+    <linearGradient id="vona_vg" x1="32" y1="6" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="32" cy="57" rx="18" ry="3.5" fill="#020617" fill-opacity="0.32"/>
+
+  <!-- Medallion Aviation -->
+  <circle cx="32" cy="31" r="23.5" fill="url(#vona_vg)" stroke="#FFFFFF" stroke-width="4.2"/>
+  <circle cx="32" cy="31" r="23.5" fill="url(#vona_vg)" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="32" cy="31" r="19" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="3 3"/>
+
+  <!-- Awan abu halus di belakang pesawat -->
+  <path d="M19 42.5 C17 42.5 15.8 40.7 16.8 39 C17.4 37.8 18.8 37.4 20 37.7 C21.2 35.6 24.4 35.5 25.8 37.5 C27.8 37 29.8 38.5 29.6 40.5 C29.5 41.8 28.4 42.5 27 42.5 Z"
+        fill="#0F172A" fill-opacity="0.22"/>
+
+  <!-- Siluet Pesawat -->
+  <path d="M46.5 18.5 C47.6 19.6 47.2 21.8 45.4 23.6 L38.5 30.5 L42.8 43.2 L39.8 46.2 L32.8 36.2 L26.5 42.5 L27.6 47.4 L25.2 49.8 L22.2 44.2 L16.6 41.2 L19 38.8 L23.9 39.9 L30.2 33.6 L20.2 26.6 L23.2 23.6 L35.9 27.9 L42.8 21 C44.6 19.2 45.4 17.4 46.5 18.5 Z"
+        fill="#FFFFFF" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
+</svg>

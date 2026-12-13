@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Gunung Api Level I (Normal) - Tidak Meletus">
+  <title>Gunung Api Level I (Normal) - Tidak Meletus</title>
+  <defs>
+    <radialGradient id="glow_vl1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4ADE80" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#4ADE80" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4ADE80" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body_vl1" x1="32" y1="26" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+    <linearGradient id="ash_vl1" x1="32" y1="6" x2="32" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="60%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="lava_vl1" x1="32" y1="14" x2="32" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="45%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="32" cy="56.5" rx="22" ry="3.5" fill="#020617" fill-opacity="0.30"/>
+
+  
+  <!-- Awan tenang & asap tipis -->
+  <path d="M35 21.5 C35 17 39 14 43.5 15 C46 12 51.5 12.7 53 16.5 C56 17 57.5 20 56 23 C55 24.8 52.8 25.5 50.5 25.5 L38 25.5 C36 25.5 35 23.7 35 21.5 Z"
+        fill="#E2E8F0" stroke="#0F172A" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M12 28 C12 24.8 14.8 22.8 18 23.5 C19.8 21.2 23.8 21.8 25 24.5 C27 25 28 27.2 27 29.2 C26.2 30.6 24.5 31 22.8 31 L14.5 31 C13 31 12 29.6 12 28 Z"
+        fill="#CBD5E1" stroke="#0F172A" stroke-width="1.7" stroke-linejoin="round"/>
+
+  <!-- Tubuh Gunung Api -->
+  <path d="M22.5 26 L41.5 26 L53 49.5 L11 49.5 Z"
+        fill="url(#body_vl1)" stroke="#FFFFFF" stroke-width="4.4" stroke-linejoin="round"/>
+  <path d="M22.5 26 L41.5 26 L53 49.5 L11 49.5 Z"
+        fill="url(#body_vl1)" stroke="#0F172A" stroke-width="2.3" stroke-linejoin="round"/>
+
+  <!-- Highlight lereng kiri untuk dimensi 3D -->
+  <path d="M23.6 27.2 L29.5 27.2 L21.5 48.2 L13 48.2 Z"
+        fill="#FFFFFF" fill-opacity="0.22"/>
+
+  <!-- Garis alur puncak kawah -->
+  <path d="M28.2 27.2 L26.4 35.5 M32 27.2 L32 37.5 M35.8 27.2 L37.6 35.5"
+        stroke="#0F172A" stroke-width="2.1" stroke-linecap="round"/>
+
+  
+
+  <!-- Bibir kawah -->
+  <line x1="22.5" y1="26" x2="41.5" y2="26" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Pelat dasar gunung -->
+  <rect x="9.5" y="49.5" width="45" height="5.5" rx="2.75"
+        fill="#22C55E" stroke="#FFFFFF" stroke-width="3.6"/>
+  <rect x="9.5" y="49.5" width="45" height="5.5" rx="2.75"
+        fill="#22C55E" stroke="#0F172A" stroke-width="2.2"/>
+</svg>

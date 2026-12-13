@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from "next/server";
+import { MagmaApiError, magmaFetch } from "@/lib/magma-client";
+import {
+  formatWibTime,
+  normalizeGroundMovementItem,
+  type LiveGroundMovementsPayload,
+  type MagmaGroundMovementListResponse,
+} from "@/lib/magma-types";
+
+export async function GET(request: NextRequest) {
+  try {
+    const sp = request.nextUrl.searchParams;
+    const page = sp.get("page") || "1";
+    const search = sp.get("search")?.trim() || undefined;
+    const startDate = sp.get("start_date")?.trim() || undefined;
+    const endDate = sp.get("end_date")?.trim() || undefined;
+    const provinceId = sp.get("province_id")?.trim() || undefined;
+    const cityId = sp.get("city_id")?.trim() || undefined;
+
+    const hasFilter = Boolean(
+      search || startDate || endDate || provinceId || cityId,
+    );
+
+    const raw = await magmaFetch<MagmaGroundMovementListResponse>(
+      hasFilter ? "/api/v2/ground-movement/filter" : "/api/v2/ground-movement",
+      {
+        cacheTtlSec: 300,
+        query: hasFilter
+          ? {
+              start_date: startDate,
+              end_date: endDate,
+              search,
+              province_id: provinceId,
+              city_id: cityId,
+              page,
+            }
+          : { page },
+      },
+    );
+
+    const data = (raw.data ?? []).map(normalizeGroundMovementItem);
+    const now = new Date();
+
+    const payload: LiveGroundMovementsPayload = {
+      syncedAt: now.toISOString(),
+      syncedAtWib: formatWibTime(now),
+      data,
+      meta: raw.meta,
+    };
+
+    return NextResponse.json(payload, {
+      headers: {
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      },
+    });
+  } catch (err) {
+    const status = err instanceof MagmaApiError ? err.status : 500;
+    const message =
+      err instanceof Error
+        ? err.message
+        : "Gagal memuat daftar tanggapan gerakan tanah";
+    return NextResponse.json({ error: message }, { status });
+  }
+}
